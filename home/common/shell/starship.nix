@@ -9,6 +9,8 @@
       settings = {
         palette = "catppuccin_${flavour}";
 
+        scan_timeout = 1000;
+
         sudo = {
           disabled = false;
         };
