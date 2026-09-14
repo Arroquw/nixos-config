@@ -53,6 +53,7 @@ in
       kb_variant = "altgr-intl";
       kb_options = "compose:ralt";
       follow_mouse = 1;
+      mouse_refocus = false;
       sensitivity = 0;
     }
     // (
