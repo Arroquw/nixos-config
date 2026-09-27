@@ -40,6 +40,7 @@ in
     };
 
     boot.loader = {
+      timeout = 1;
       efi = {
         canTouchEfiVariables = true;
         efiSysMountPoint = "/boot";
@@ -47,6 +48,7 @@ in
 
       grub = {
         enable = true;
+        timeoutStyle = "hidden";
         device = "nodev";
         efiSupport = true;
         useOSProber = true;
