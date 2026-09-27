@@ -122,6 +122,7 @@
         # Development / hardware
         bear
         nodejs
+        freecad-wayland
 
         # Desktop / misc
         v4l-utils
