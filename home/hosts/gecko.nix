@@ -34,33 +34,50 @@
             extraPkgs = pkgs: [ libsecret ];
           }
         ))
-        (pkgs.appimageTools.wrapType2 rec {
-          name = "BambuStudio";
-          pname = "bambu-studio";
-          version = "02.07.01.62";
-          ubuntu_version = "24.04";
+        (
+          let
+            pname = "bambu-studio";
+            version = "02.07.01.62";
+            ubuntu_version = "24.04";
+            src = pkgs.fetchurl {
+              url = "https://github.com/bambulab/BambuStudio/releases/download/v${version}/BambuStudio_ubuntu${ubuntu_version}-v${version}-20260616195227.AppImage";
+              sha256 = "sha256-+pi2CFMt+7uysJMUg6rEHlf7GcF1osx719Uo1eD7soc=";
+            };
+            appimageContents = pkgs.appimageTools.extract { inherit pname version src; };
+          in
+          pkgs.appimageTools.wrapType2 {
+            inherit pname version src;
 
-          src = pkgs.fetchurl {
-            url = "https://github.com/bambulab/BambuStudio/releases/download/v${version}/BambuStudio_ubuntu${ubuntu_version}-v${version}-20260616195227.AppImage";
-            sha256 = "sha256-+pi2CFMt+7uysJMUg6rEHlf7GcF1osx719Uo1eD7soc=";
-          };
+            profile = ''
+              export SSL_CERT_FILE="${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
+              export GIO_MODULE_DIR="${pkgs.glib-networking}/lib/gio/modules/"
+            '';
 
-          profile = ''
-            export SSL_CERT_FILE="${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
-            export GIO_MODULE_DIR="${pkgs.glib-networking}/lib/gio/modules/"
-          '';
+            extraPkgs =
+              pkgs: with pkgs; [
+                cacert
+                glib
+                glib-networking
+                gst_all_1.gst-plugins-bad
+                gst_all_1.gst-plugins-base
+                gst_all_1.gst-plugins-good
+                webkitgtk_4_1
+              ];
 
-          extraPkgs =
-            pkgs: with pkgs; [
-              cacert
-              glib
-              glib-networking
-              gst_all_1.gst-plugins-bad
-              gst_all_1.gst-plugins-base
-              gst_all_1.gst-plugins-good
-              webkitgtk_4_1
-            ];
-        })
+            extraInstallCommands = ''
+              install -Dm444 ${appimageContents}/BambuStudio.desktop \
+                $out/share/applications/${pname}.desktop
+              install -Dm444 ${appimageContents}/BambuStudio.png \
+                $out/share/icons/hicolor/192x192/apps/BambuStudio.png
+              install -Dm444 ${appimageContents}/resources/images/BambuStudio_128px.png \
+                $out/share/icons/hicolor/128x128/apps/BambuStudio.png
+              install -Dm444 ${appimageContents}/resources/images/BambuStudio_32px.png \
+                $out/share/icons/hicolor/32x32/apps/BambuStudio.png
+              substituteInPlace $out/share/applications/${pname}.desktop \
+                --replace-fail 'Exec=AppRun' 'Exec=${pname}'
+            '';
+          }
+        )
         (
           let
             pname = "azahar";
