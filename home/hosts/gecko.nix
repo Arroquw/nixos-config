@@ -149,7 +149,10 @@
 
     # Wayland flags come from NIXOS_OZONE_WL for the normal launcher;
     # the microsoft-edge-wl desktop item above forces them explicitly.
-    microsoft-edge.enable = true;
+    microsoft-edge = {
+      enable = true;
+      commandLineArgs = [ "--disable-features=Vulkan" ];
+    };
   };
 
   monitors = [
