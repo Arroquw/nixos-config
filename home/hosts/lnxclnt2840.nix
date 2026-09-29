@@ -18,27 +18,8 @@
     packages =
       with pkgs;
       [
-        (
-          let
-            pname = "teams-for-linux";
-            version = "1.3.11";
-            src = pkgs.fetchurl {
-              url = "https://github.com/IsmaelMartinez/teams-for-linux/releases/download/v${version}/${pname}-${version}.AppImage";
-              sha256 = "sha256-UmVU5/oKuR3Wx2YHqD5cWjS/PeE7PTNJYF2VoGVdPcs=";
-            };
-            appimageContents = pkgs.appimageTools.extract { inherit version pname src; };
-          in
-          pkgs.appimageTools.wrapType2 {
-            inherit pname version src;
-            extraPkgs = appimageTools.defaultFhsEnvArgs.multiPkgs;
-            extraInstallCommands = ''
-              install -m 444 -D ${appimageContents}/${pname}.desktop $out/share/applications/${pname}.desktop
-              install -m 444 -D ${appimageContents}/${pname}.png $out/share/icons/hicolor/512x512/apps/${pname}.png
-              substituteInPlace $out/share/applications/${pname}.desktop \
-                --replace 'Exec=AppRun --no-sandbox %U' 'Exec=${pname} %U'
-            '';
-          }
-        )
+        teams-for-linux
+        libfido2
         (pkgs.makeDesktopItem {
           name = "allegro-free-viewer";
           exec = ''
@@ -53,13 +34,21 @@
         rubber
         krb5
         # RealVNC no longer serves this version's RPM, and it's unfree so
-        # the binary cache doesn't have it either
+        # the binary cache doesn't have it either. Its fetch is hash-pinned,
+        # so seed the store once from a local copy (not redistributed here):
+        #   nix-store --add-fixed sha256 VNC-Viewer-7.15.1-Linux-x64.rpm
         realvnc-vnc-viewer
       ]
       ++ (with self.packages.${pkgs.stdenv.hostPlatform.system}; [
         sf100linux
         em100
       ]);
+
+    file.".config/teams-for-linux/config.json".text = builtins.toJSON {
+      auth.webauthn = {
+        enabled = true;
+      };
+    };
   };
 
   # Laptop-only: battery warnings are meaningless on the desktop.
