@@ -1,3 +1,4 @@
 .pre-commit-config.yaml
 ssh_host_*
 !ssh_host_*.pub
+scripts/*.rpm
