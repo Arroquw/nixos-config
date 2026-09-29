@@ -10,11 +10,14 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ./disko.nix
     ../common/global
     ../common/users
     ../common/optional/hyprland.nix
     ../common/optional/pipewire.nix
   ];
+
+  security.tpm2.enable = true;
 
   security.sudo.extraRules =
     let
@@ -77,6 +80,8 @@
       minicom
       curl
       libusb1
+      cryptsetup
+      tpm2-tools
     ];
 
     etc."request-key.conf" = {

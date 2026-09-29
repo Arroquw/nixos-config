@@ -30,6 +30,10 @@
       url = "github:nix-community/flake-firefox-nightly";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -72,6 +76,7 @@
           modules = [
             ./hosts/${hostname}
             home-manager.nixosModules.default
+            inputs.disko.nixosModules.disko
             { imports = builtins.attrValues self.nixosModules; }
             {
               home-manager = {

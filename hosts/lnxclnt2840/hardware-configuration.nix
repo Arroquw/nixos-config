@@ -28,17 +28,9 @@
     #    kernelPackages = pkgs.linuxKernel.packages.linux_6_10;
   };
 
-  fileSystems."/" = {
-    device = "/dev/disk/by-uuid/3d5f7cd1-329d-4740-bc7a-da8e0096a8ac";
-    fsType = "ext4";
-  };
-
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/7F19-9598";
-    fsType = "vfat";
-  };
-
-  swapDevices = [ { device = "/dev/nvme0n1p3"; } ];
+  # fileSystems."/", fileSystems."/boot", swapDevices, and boot.initrd.luks.devices
+  # are declared by ./disko.nix instead of here -- disko owns the whole-disk
+  # partition table (including LUKS) for this host
 
   # Enables DHCP on each ethernet and wireless interface. In case of scripted networking
   # (the default) this is the recommended approach. When using systemd-networkd it's
