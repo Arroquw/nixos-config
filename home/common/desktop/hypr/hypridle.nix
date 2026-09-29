@@ -11,8 +11,15 @@ let
   hyprctl = "${lib.getExe' pkgs.hyprland "hyprctl"}";
   loginctl = "${lib.getExe' pkgs.systemd "loginctl"}";
   systemctl = "${lib.getExe' pkgs.systemd "systemctl"}";
+  busctl = "${lib.getExe' pkgs.systemd "busctl"}";
 
   dpms_cmd = arg: "${hyprctl} dispatch \"hl.dsp.dpms({${arg}})\"";
+
+  hibernateIfOnBattery = pkgs.writeShellScript "hibernate-if-on-battery" ''
+    on_battery=$(${busctl} get-property org.freedesktop.UPower \
+      /org/freedesktop/UPower org.freedesktop.UPower OnBattery)
+    [ "$on_battery" = "b true" ] && exec ${systemctl} hibernate
+  '';
 in
 {
   services = {
@@ -56,7 +63,7 @@ in
 
           {
             timeout = timeUntilSuspend;
-            on-timeout = "${systemctl} hibernate"; # suspend pc
+            on-timeout = "${hibernateIfOnBattery}"; # suspend pc, but only on battery
           }
         ];
       };
