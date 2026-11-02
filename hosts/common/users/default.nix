@@ -21,7 +21,6 @@
         "kvm"
         "qemu-libvirtd"
         "libvirtd"
-        "pipewire"
       ];
       hashedPasswordFile = config.sops.secrets."password-${user}".path;
     };

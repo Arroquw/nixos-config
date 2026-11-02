@@ -14,7 +14,11 @@
   programs.virt-manager.enable = true;
 
   # "input" is needed here for the gaming/emulator controller setup.
-  users.users.justin.extraGroups = [ "input" ];
+  # "pipewire" grants access to the system-wide PipeWire socket below.
+  users.users.justin.extraGroups = [
+    "input"
+    "pipewire"
+  ];
 
   arroquw = {
     desktop = {
@@ -38,6 +42,8 @@
       nssmdns4 = true;
       openFirewall = true;
     };
+    # System-wide so libvirt VMs (running as qemu-libvirtd) can output audio
+    pipewire.systemWide = true;
     pipewire.wireplumber = {
       configPackages = [
         (pkgs.writeTextDir "share/wireplumber/wireplumber.conf.d/51-alsa-disable.conf" ''
