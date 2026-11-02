@@ -674,19 +674,19 @@ in
     if m.enabled then
       mkRawLong ''
         {
-                disabled = false,
-                output = "${monitorString}",
-                mode = "${resolution}",
-                position = "${position}",
-                scale = "${lib.toString m.scale}",
-                vrr = ${lib.toString m.vrr},
-              }''
+          disabled = false,
+          output = "${monitorString}",
+          mode = "${resolution}",
+          position = "${position}",
+          scale = "${lib.toString m.scale}",
+          vrr = ${lib.toString m.vrr},
+        }''
     else
       mkRawLong ''
         {
-                disabled = true,
-                output = "${monitorString}",
-              }''
+          disabled = true,
+          output = "${monitorString}",
+        }''
   ) config.monitors;
 
   #  workspace as string instead of list: (only allows one workspace per monitor to be specified)
