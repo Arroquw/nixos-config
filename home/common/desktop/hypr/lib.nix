@@ -10,17 +10,20 @@ rec {
   bind = args: { _args = args; };
   bindl = args: bind (args ++ [ { locked = true; } ]);
   bindr = args: bind (args ++ [ { release = true; } ]);
-  # bindel =
-  #   args:
-  #   bind (
-  #     args
-  #     ++ [
-  #       {
-  #         locked = true;
-  #         repeat = true;
-  #       }
-  #     ]
-  #   );
+  # Repeating while held.
+  binde = args: bind (args ++ [ { repeating = true; } ]);
+  # Locked and repeating while held, e.g. for volume and brightness keys.
+  bindel =
+    args:
+    bind (
+      args
+      ++ [
+        {
+          locked = true;
+          repeating = true;
+        }
+      ]
+    );
   bindm = args: bind (args ++ [ { mouse = true; } ]);
 
   keys = keys: lib.concatStringsSep " + " keys;

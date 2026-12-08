@@ -9,7 +9,7 @@ let
     mkRaw
     flattenLua
     bindl
-    bindr
+    bindel
     keys
     exec
     onStart
@@ -119,11 +119,11 @@ in
         "switch:off:Lid Switch"
         (exec "${lidSwitch} open")
       ])
-      (bindr [
+      (bindel [
         (keys [ "XF86MonBrightnessUp" ])
         (exec "${brightnessctl} set 10%+")
       ])
-      (bindr [
+      (bindel [
         (keys [ "XF86MonBrightnessDown" ])
         (exec "${brightnessctl} set 10%-")
       ])

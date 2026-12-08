@@ -12,7 +12,9 @@ let
     mkRaw
     mkRawLong
     bind
-    bindr
+    bindl
+    bindel
+    binde
     bindm
     keys
     mkeys
@@ -426,15 +428,15 @@ in
         (mkey "mouse_up")
         (mkRaw ''hl.dsp.focus({workspace = "e-1"})'')
       ])
-      (bind [
+      (bindl [
         (keys [ "XF86AudioMute" ])
         (exec "${wpctl} set-mute @DEFAULT_AUDIO_SINK@ toggle")
       ])
-      (bind [
+      (bindl [
         (keys [ "XF86AudioPlay" ])
         (exec "${playerctl} play-pause -i firefox")
       ])
-      (bind [
+      (bindl [
         (keys [ "XF86AudioStop" ])
         (exec "${playerctl} stop")
       ])
@@ -543,47 +545,47 @@ in
         playerctl = "${lib.getExe' pkgs.playerctl "playerctl"}";
       in
       [
-        (bindr [
+        (binde [
           (mkeys [
             "SHIFT"
             "left"
           ])
           (mkRaw ''hl.dsp.window.resize({x = "-40", y = "0", relative = "true"})'')
         ])
-        (bindr [
+        (binde [
           (mkeys [
             "SHIFT"
             "right"
           ])
           (mkRaw ''hl.dsp.window.resize({x = "40", y = "0", relative = "true"})'')
         ])
-        (bindr [
+        (binde [
           (mkeys [
             "SHIFT"
             "up"
           ])
           (mkRaw ''hl.dsp.window.resize({x = "0", y = "-40", relative = "true"})'')
         ])
-        (bindr [
+        (binde [
           (mkeys [
             "SHIFT"
             "down"
           ])
           (mkRaw ''hl.dsp.window.resize({x = "0", y = "40", relative = "true"})'')
         ])
-        (bindr [
+        (bindel [
           (keys [ "XF86AudioRaiseVolume" ])
           (exec "${wpctl} set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 2%+")
         ])
-        (bindr [
+        (bindel [
           (keys [ "XF86AudioLowerVolume" ])
           (exec "${wpctl} set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 2%-")
         ])
-        (bindr [
+        (bindl [
           (keys [ "XF86AudioNext" ])
           (exec "${playerctl} next -i firefox")
         ])
-        (bindr [
+        (bindl [
           (keys [ "XF86AudioPrev" ])
           (exec "${playerctl} previous -i firefox")
         ])
