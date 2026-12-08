@@ -12,5 +12,8 @@ with pkgs;
   sway-audio-idle-inhibit = callPackage ./idleinhibit.nix { };
   wayland-push-to-talk = callPackage ./wayland-push-to-talk.nix { };
   easyeda-pro = callPackage ./easyeda-pro.nix { };
-  hypr-resolution = callPackage ./resolution.nix { };
+  identify-monitors = callPackage ./identify-monitors.nix { };
+  hypr-resolution = callPackage ./resolution.nix {
+    identify-monitors = callPackage ./identify-monitors.nix { };
+  };
 }

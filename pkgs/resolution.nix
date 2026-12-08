@@ -20,9 +20,22 @@ writeShellApplication {
       hyprctl eval "hl.monitor({output = \"$1\", mode = \"$2\", position = \"$3\", scale = \"$4\"})"
     }
 
-    choice=$(jq -r '.[] | "\(.name), \(.width)x\(.height)@\(.refreshRate | round), scale \(.scale), \(.description)"' <<<"$monitors" |
-      noctalia dmenu -p "Monitor") || exit 0
-    [ -n "$choice" ] || exit 0
+    identify="Identify monitors"
+    identify_pid=""
+    while true; do
+      choice=$({
+        jq -r '.[] | "\(.name), \(.width)x\(.height)@\(.refreshRate | round), scale \(.scale), \(.description)"' <<<"$monitors"
+        echo "$identify"
+      } | noctalia dmenu -p "Monitor") || exit 0
+      [ -n "$choice" ] || exit 0
+      [ "$choice" = "$identify" ] || break
+
+      # Label the monitors and reopen the menu, so one can be picked while the
+      # labels are still up. Replace any labels left from a previous round.
+      [ -z "$identify_pid" ] || kill "$identify_pid" 2>/dev/null || true
+      identify-monitors &
+      identify_pid=$!
+    done
     name=''${choice%%,*}
 
     monitor=$(jq -c --arg n "$name" '.[] | select(.name == $n)' <<<"$monitors")
