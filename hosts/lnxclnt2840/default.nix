@@ -96,19 +96,21 @@
     };
   };
 
+  # echo_interval=10: declare an unreachable CIFS server dead after ~30s
+  # instead of 180s.
   fileSystems = {
     "/mnt/pd-common/copydrive" = {
       device = "//prodrive.nl/copydrive/data";
       fsType = "cifs";
       options = [
-        "rw,noauto,users,file_mode=0664,dir_mode=0775,noserverino,nohandlecache,noperm,uid=1000,credentials=/etc/win-credentials"
+        "rw,noauto,users,file_mode=0664,dir_mode=0775,noserverino,nohandlecache,noperm,uid=1000,credentials=/etc/win-credentials,echo_interval=10"
       ];
     };
     "/mnt/pd-user/projects" = {
       device = "//prodrive.nl/product";
       fsType = "cifs";
       options = [
-        "rw,noauto,users,file_mode=0664,dir_mode=0775,noserverino,nohandlecache,noperm,uid=1000,credentials=/etc/win-credentials"
+        "rw,noauto,users,file_mode=0664,dir_mode=0775,noserverino,nohandlecache,noperm,uid=1000,credentials=/etc/win-credentials,echo_interval=10"
       ];
     };
     "/data/tools" = {
@@ -116,7 +118,9 @@
       fsType = "nfs";
       options = [
         "x-systemd.automount"
-        "ro,nfsvers=3,proto=tcp,hard,intr,nolock,nosuid,nodev,noauto"
+        "x-systemd.idle-timeout=5min"
+        # Read-only, so soft is safe: errors out instead of hanging when offline
+        "ro,nfsvers=3,proto=tcp,soft,timeo=50,retrans=2,nolock,nosuid,nodev,noauto"
       ];
     };
     "/data/projects" = {
@@ -124,7 +128,9 @@
       fsType = "nfs";
       options = [
         "x-systemd.automount"
-        "nfsvers=3,proto=tcp,hard,intr,nolock,nosuid,nodev,noauto"
+        "x-systemd.idle-timeout=5min"
+        # Writable, so stays hard: soft could lose writes
+        "nfsvers=3,proto=tcp,hard,nolock,nosuid,nodev,noauto"
       ];
     };
   };
