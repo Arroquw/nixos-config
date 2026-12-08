@@ -57,6 +57,8 @@
   };
 
   services = {
+    logind.settings.Login.HandleLidSwitchExternalPower = "ignore";
+
     libinput = {
       enable = true;
       touchpad.tapping = true; # tap

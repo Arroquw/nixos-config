@@ -13,7 +13,7 @@ let
   systemctl = "${lib.getExe' pkgs.systemd "systemctl"}";
   busctl = "${lib.getExe' pkgs.systemd "busctl"}";
 
-  dpms_cmd = arg: "${hyprctl} dispatch \"hl.dsp.dpms({${arg}})\"";
+  dpms_cmd = action: "${hyprctl} dispatch \"hl.dsp.dpms({action = '${action}'})\"";
 
   hibernateIfOnBattery = pkgs.writeShellScript "hibernate-if-on-battery" ''
     on_battery=$(${busctl} get-property org.freedesktop.UPower \
@@ -41,7 +41,7 @@ in
         general = {
           lock_cmd = "${lib.getExe' pkgs.procps "pgrep"} hyprlock || ${lib.getExe' pkgs.hyprlock "hyprlock"}"; # avoid starting multiple hyprlock instances.
           before_sleep_cmd = "${loginctl} lock-session"; # lock before suspend.
-          after_sleep_cmd = dpms_cmd "off"; # to avoid having to press a key twice to turn on the display.
+          after_sleep_cmd = dpms_cmd "on";
         };
 
         listener = [
@@ -57,13 +57,13 @@ in
 
           {
             timeout = timeUntilScreenOff;
-            on-timeout = dpms_cmd "on"; # screen off when timeout has passed
-            on-resume = dpms_cmd "off"; # screen on when activity is detected after timeout has fired.
+            on-timeout = dpms_cmd "off";
+            on-resume = dpms_cmd "on";
           }
 
           {
             timeout = timeUntilSuspend;
-            on-timeout = "${hibernateIfOnBattery}"; # suspend pc, but only on battery
+            on-timeout = "${hibernateIfOnBattery}";
           }
         ];
       };
