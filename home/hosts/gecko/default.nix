@@ -7,11 +7,12 @@
 }:
 {
   imports = [
-    ../common/global.nix
-    ../common/packages.nix
-    ../common/desktop
-    ../common/programs
-    ../common/programs/games
+    ./hyprland.nix
+    ../../common/global.nix
+    ../../common/packages.nix
+    ../../common/desktop
+    ../../common/programs
+    ../../common/programs/games
   ];
 
   home = {
@@ -136,7 +137,7 @@
       ]);
 
     file = {
-      ".config/citra-emu/sdl2-config.ini".source = ../../scripts/sdl2-config.ini;
+      ".config/citra-emu/sdl2-config.ini".source = ../../../scripts/sdl2-config.ini;
     };
   };
 

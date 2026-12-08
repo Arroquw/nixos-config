@@ -5,11 +5,12 @@
 }:
 {
   imports = [
-    ../common/global.nix
-    ../common/packages.nix
-    ../common/desktop
-    ../common/programs
-    # NOTE: ../common/programs/games is deliberately not imported here.
+    ./hyprland.nix
+    ../../common/global.nix
+    ../../common/packages.nix
+    ../../common/desktop
+    ../../common/programs
+    # NOTE: ../../common/programs/games is deliberately not imported here.
   ];
 
   home = {

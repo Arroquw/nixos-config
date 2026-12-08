@@ -93,7 +93,7 @@
                     nixvim
                     ;
                 };
-                users.${user}.imports = [ ./home/hosts/${hostname}.nix ];
+                users.${user}.imports = [ ./home/hosts/${hostname} ];
               };
             }
           ];
@@ -104,7 +104,7 @@
         lib.homeManagerConfiguration {
           pkgs = pkgsFor.x86_64-linux;
           modules = [
-            ./home/hosts/${hostname}.nix
+            ./home/hosts/${hostname}
             ./home/common/nixpkgs.nix
           ];
           extraSpecialArgs = {

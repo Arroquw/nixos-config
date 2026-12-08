@@ -7,42 +7,21 @@
 }:
 let
   inherit (pkgs.stdenv.hostPlatform) system;
-  touchpad_users = [ "jusson" ];
-  touchpad = {
-    disable_while_typing = 1;
-    natural_scroll = 1;
-    clickfinger_behavior = 1;
-    middle_button_emulation = 1;
-    tap_to_click = 1;
-  };
   hyprshutdown = lib.getExe pkgs.hyprshutdown;
-  runapp = lib.getExe pkgs.runapp;
-  mainmod = "SUPER";
-  mkRaw = lib.generators.mkLuaInline;
-  mkRawLong =
-    string: mkRaw (lib.strings.replaceStrings [ "\n" "\r" "\t" "  " ] [ "" "" "" "" ] string);
-  bind = args: { _args = args; };
-  # bindl = args: bind (args ++ [ { locked = true; } ]);
-  bindr = args: bind (args ++ [ { release = true; } ]);
-  # bindel =
-  #   args:
-  #   bind (
-  #     args
-  #     ++ [
-  #       {
-  #         locked = true;
-  #         repeat = true;
-  #       }
-  #     ]
-  #   );
-  bindm = args: bind (args ++ [ { mouse = true; } ]);
-
-  keys = keys: lib.concatStringsSep " + " keys;
-  mkeys = akeys: keys ([ mainmod ] ++ akeys);
-  mkey = key: mkeys [ key ];
-
-  exec = cmd: mkRaw "hl.dsp.exec_cmd(\"${cmd}\")";
-  rexec = cmd: exec "${runapp} ${cmd}";
+  inherit (import ./lib.nix { inherit lib pkgs; })
+    mkRaw
+    mkRawLong
+    bind
+    bindr
+    bindm
+    keys
+    mkeys
+    mkey
+    exec
+    rexec
+    onStart
+    monitorRule
+    ;
 in
 {
   config = {
@@ -55,18 +34,7 @@ in
       follow_mouse = 1;
       mouse_refocus = false;
       sensitivity = 0;
-    }
-    // (
-      if builtins.elem "${config.home.username}" touchpad_users then
-        {
-          inherit touchpad;
-        }
-      else
-        { }
-    );
-
-    gestures =
-      if builtins.elem "${config.home.username}" touchpad_users then [ "3, swipe, workspace" ] else [ ];
+    };
 
     general = {
       layout = "dwindle";
@@ -135,7 +103,7 @@ in
       disable_hyprland_logo = true;
       disable_splash_rendering = true;
       key_press_enables_dpms = true;
-      mouse_move_enables_dpms = if "${config.home.username}" != "justin" then true else false;
+      mouse_move_enables_dpms = lib.mkDefault true;
       allow_session_lock_restore = true;
     };
 
@@ -218,7 +186,6 @@ in
     }
   ];
 
-  # Recommended by noctalia's Hyprland guide.
   layer_rule = {
     match = {
       namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$";
@@ -229,37 +196,12 @@ in
     blur_popups = true;
   };
 
-  on._args =
-    let
-      wallpaper-script = "${lib.getExe' self.packages.${system}.changewallpaper "changewallpaper"}";
-      gecko = lib.optionals (config.home.username == "justin") [
-        "/run/current-system/sw/bin/steam"
-        # Wait for noctalia's tray (StatusNotifierWatcher) first: Electron only
-        # registers its tray icon once, at startup, so if Discord wins the race
-        # it never appears in the tray. Starts anyway after the timeout.
-        "${lib.getExe' pkgs.glib "gdbus"} wait --session --timeout 120 org.kde.StatusNotifierWatcher; exec ${lib.getExe' config.programs.discord.package "discord"}"
-        "${
-          lib.getExe' self.packages.${system}.wayland-push-to-talk "push-to-talk"
-        } -v -k BTN_EXTRA -n Pause /dev/input/by-id/usb-Logitech_USB_Receiver-if02-event-mouse"
-        "${
-          lib.getExe' self.packages.${system}.wayland-push-to-talk "push-to-talk"
-        } -v -k KEY_PAUSE -n Pause /dev/input/by-id/usb-SONiX_USB_DEVICE-event-kbd"
-      ];
-      programs = [
-        "${wallpaper-script}"
-      ]
-      ++ gecko;
-      tabbed = map (s: "\thl.exec_cmd(\"${s}\")") programs;
-      lines = lib.concatStringsSep "\n" tabbed;
-      func = mkRaw ''
-        function()
-          ${lines}
-        end'';
-    in
-    [
-      "hyprland.start"
-      func
-    ];
+  # Hosts add their own startup programs and hooks to this list.
+  on = [
+    (onStart [
+      "${lib.getExe' self.packages.${system}.changewallpaper "changewallpaper"}"
+    ])
+  ];
 
   bind =
     let
@@ -283,12 +225,6 @@ in
       hyprpicker = "${self.packages.${system}.hyprpicker-script}/bin/hyprpicker-script";
       resolution-script = "${withNoctalia self.packages.${system}.hypr-resolution}/bin/hypr-resolution";
       hyprshot = "${self.packages.${system}.hyprshot}/bin/hyprshot";
-      discordPtt = lib.optionals (config.home.username == "justin") [
-        (bindm [
-          (keys [ "mouse:276" ])
-          (mkRaw ''hl.dsp.pass({window = "class:^(discord)$"})'')
-        ])
-      ];
     in
     [
       (bind [
@@ -590,7 +526,6 @@ in
       ) (lib.range 1 10)
     )
 
-    ++ discordPtt
     ++ [
       (bindm [
         (mkey "mouse:272")
@@ -663,31 +598,7 @@ in
       ]
     );
 
-  # Map the monitors set to hyprland config strings. Uses monitor description by default if set, otherwise name (e.g. DP-2)
-  monitor = map (
-    m:
-    let
-      resolution = "${toString m.width}x${toString m.height}@${toString m.refreshRate}";
-      position = "${toString m.x}x${toString m.y}";
-      monitorString = if m.desc != null then "desc:${m.desc}" else "${m.name}";
-    in
-    if m.enabled then
-      mkRawLong ''
-        {
-          disabled = false,
-          output = "${monitorString}",
-          mode = "${resolution}",
-          position = "${position}",
-          scale = "${lib.toString m.scale}",
-          vrr = ${lib.toString m.vrr},
-        }''
-    else
-      mkRawLong ''
-        {
-          disabled = true,
-          output = "${monitorString}",
-        }''
-  ) config.monitors;
+  monitor = map (m: mkRawLong (monitorRule m)) config.monitors;
 
   #  workspace as string instead of list: (only allows one workspace per monitor to be specified)
   #  workspace = map (m:
@@ -695,7 +606,6 @@ in
   #    in "${m.workspace},monitor:${monitorString}")
   #    (lib.filter (m: m.enabled && m.workspace != null) config.monitors);
 
-  # Gotta concat to take the double list into account
   workspace_rule =
     builtins.concatMap (
       m:
@@ -710,172 +620,83 @@ in
       (mkRaw "{workspace = \"f[1]\", gaps_out = 0, gaps_in = 0}")
     ];
 
-  window_rule =
-    let
-      gecko = lib.optionals (config.home.username == "justin") [
-        {
-          match.class = "discord";
-          opacity = "0.96";
-          workspace = "5 silent";
-        }
-        {
-          match.class = "steam";
-          workspace = "5 silent";
-        }
-        {
-          match.title = "Alt1 Lite app";
-          tag = "+alt1app";
-        }
-        {
-          match.tag = "alt1app";
-          no_max_size = true;
-          float = true;
-          no_blur = true;
-          no_initial_focus = true;
-          border_size = 0;
-          immediate = true;
-          allows_input = true;
-        }
-        {
-          match.title = "Alt1Lite overlay window";
-          tag = "+alt1overlay";
-        }
-        {
-          match.tag = "alt1overlay";
-          pin = true;
-          no_focus = true;
-          no_initial_focus = true;
-          no_follow_mouse = true;
-          no_blur = true;
-          border_size = 0;
-          fullscreen_state = "-1 2";
-          float = true;
-          size = [
-            2560
-            1390
-          ];
-          persistent_size = true;
-          suppress_event = "activate activatefocus fullscreen";
-          render_unfocused = true;
-          workspace = 1;
-        }
-        {
-          match.class = "rs2client.exe";
-          tile = true;
-          workspace = 1;
-          idle_inhibit = "always";
-        }
-        {
-          match.tag = "alt1";
-          workspace = 1;
-        }
-        {
-          match.class = "jagexlauncher.exe";
-          workspace = 3;
-        }
-        {
-          match.class = "runescape.exe";
-          render_unfocused = true;
-        }
-        {
-          match = {
-            title = "GeForce NOW.*";
-            class = "msedge-.*";
-          };
-          fullscreen_state = "-1 2";
-          no_shortcuts_inhibit = true;
-          suppress_event = "fullscreen";
-        }
-        {
-          match.title = "Heroes of the Storm";
-          suppress_event = "fullscreen";
-          fullscreen_state = "-1 2";
-          workspace = 1;
-        }
-        {
-          match.title = "Factorio";
-          content = "game";
-        }
+  window_rule = [
+    {
+      match.class = "org.pulseaudio.pavucontrol";
+      float = true;
+    }
+    {
+      match.title = "float_kitty";
+      size = [
+        200
+        200
       ];
-    in
-    [
-      {
-        match.class = "org.pulseaudio.pavucontrol";
-        float = true;
-      }
-      {
-        match.title = "float_kitty";
-        size = [
-          200
-          200
-        ];
-        float = true;
-      }
-      {
-        match.title = "full_kitty";
-        float = true;
-      }
-      {
-        match.title = "kitty";
-        tile = true;
-      }
-      {
-        match.title = "fly_is_kitty";
-        float = true;
-      }
-      {
-        match.class = "thunar";
-        opacity = 0.92;
-      }
-      {
-        match.class = "obsidian";
-        opacity = 0.88;
-      }
-      {
-        match.class = "neovim";
-        opacity = 0.85;
-      }
-      {
-        match.class = "blueman-manager";
-        float = true;
-      }
-      {
-        match.class = "org.twosheds.iwgtk";
-        float = true;
-      }
-      {
-        match.class = "blueberry.py";
-        float = true;
-      }
-      {
-        match.class = "xdg-desktop-portal-gtk";
-        float = true;
-      }
-      {
-        match = {
-          float = false;
-          workspace = "w[t1]";
-        };
-        border_size = 0;
-        rounding = 0;
-      }
-      {
-        match = {
-          float = false;
-          workspace = "w[tg1]";
-        };
-        border_size = 0;
-        rounding = 0;
-      }
-      {
-        match = {
-          float = false;
-          workspace = "f[1]";
-        };
-        border_size = 0;
-        rounding = 0;
-      }
-    ]
-    ++ gecko;
+      float = true;
+    }
+    {
+      match.title = "full_kitty";
+      float = true;
+    }
+    {
+      match.title = "kitty";
+      tile = true;
+    }
+    {
+      match.title = "fly_is_kitty";
+      float = true;
+    }
+    {
+      match.class = "thunar";
+      opacity = 0.92;
+    }
+    {
+      match.class = "obsidian";
+      opacity = 0.88;
+    }
+    {
+      match.class = "neovim";
+      opacity = 0.85;
+    }
+    {
+      match.class = "blueman-manager";
+      float = true;
+    }
+    {
+      match.class = "org.twosheds.iwgtk";
+      float = true;
+    }
+    {
+      match.class = "blueberry.py";
+      float = true;
+    }
+    {
+      match.class = "xdg-desktop-portal-gtk";
+      float = true;
+    }
+    {
+      match = {
+        float = false;
+        workspace = "w[t1]";
+      };
+      border_size = 0;
+      rounding = 0;
+    }
+    {
+      match = {
+        float = false;
+        workspace = "w[tg1]";
+      };
+      border_size = 0;
+      rounding = 0;
+    }
+    {
+      match = {
+        float = false;
+        workspace = "f[1]";
+      };
+      border_size = 0;
+      rounding = 0;
+    }
+  ];
 
 }
