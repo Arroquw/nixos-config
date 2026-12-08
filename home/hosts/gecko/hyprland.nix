@@ -9,11 +9,22 @@ let
   inherit (pkgs.stdenv.hostPlatform) system;
   inherit (import ../../common/desktop/hypr/lib.nix { inherit lib pkgs; })
     mkRaw
-    bindm
+    bind
     keys
     onStart
     ;
   push-to-talk = lib.getExe' self.packages.${system}.wayland-push-to-talk "push-to-talk";
+
+  # push-to-talk holds Pause down in Xwayland while the button is held, and X
+  # auto-repeats held keys (~15 extra presses a second), which makes Discord's
+  # push-to-talk flap on and off. Pause is X keycode 127. Retries until
+  # Xwayland is up.
+  noPauseRepeat = pkgs.writeShellScript "no-pause-repeat" ''
+    for _ in $(seq 30); do
+      ${lib.getExe' pkgs.xset "xset"} -r 127 2>/dev/null && exit 0
+      sleep 1
+    done
+  '';
 in
 {
   wayland.windowManager.hyprland.settings = {
@@ -25,18 +36,29 @@ in
         # Wait for noctalia's tray (StatusNotifierWatcher) first: Electron only
         # registers its tray icon once, at startup
         "${lib.getExe' pkgs.glib "gdbus"} wait --session --timeout 120 org.kde.StatusNotifierWatcher; exec ${lib.getExe' config.programs.discord.package "discord"}"
+        "${push-to-talk} -v -k BTN_SIDE -n Pause /dev/input/by-id/usb-Logitech_USB_Receiver-if02-event-mouse"
         "${push-to-talk} -v -k BTN_EXTRA -n Pause /dev/input/by-id/usb-Logitech_USB_Receiver-if02-event-mouse"
         "${push-to-talk} -v -k KEY_PAUSE -n Pause /dev/input/by-id/usb-SONiX_USB_DEVICE-event-kbd"
+        "${noPauseRepeat}"
       ])
     ];
 
-    # Discord push-to-talk
-    bind = [
-      (bindm [
-        (keys [ "mouse:276" ])
-        (mkRaw ''hl.dsp.pass({window = "class:^(discord)$"})'')
-      ])
-    ];
+    # push-to-talk reads the side buttons (BTN_SIDE, BTN_EXTRA) straight from
+    # the device; swallow them here so apps don't also treat them as back and
+    # forward, e.g. Firefox.
+    bind =
+      map
+        (
+          button:
+          bind [
+            (keys [ button ])
+            (mkRaw "function() end")
+          ]
+        )
+        [
+          "mouse:275"
+          "mouse:276"
+        ];
 
     window_rule = [
       {

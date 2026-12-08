@@ -417,13 +417,14 @@ in
         ])
         (mkRaw ''hl.dsp.window.move({direction = "d", group_aware = "false"})'')
       ])
-      (bindm [
+      # Scroll through existing workspaces
+      (bind [
         (mkey "mouse_down")
-        (mkRaw ''hl.dsp.window.move({workspace = "e+1"})'')
+        (mkRaw ''hl.dsp.focus({workspace = "e+1"})'')
       ])
-      (bindm [
-        (mkey "mouse_down")
-        (mkRaw ''hl.dsp.window.move({workspace = "e-1"})'')
+      (bind [
+        (mkey "mouse_up")
+        (mkRaw ''hl.dsp.focus({workspace = "e-1"})'')
       ])
       (bind [
         (keys [ "XF86AudioMute" ])
