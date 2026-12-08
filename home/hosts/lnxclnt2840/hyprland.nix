@@ -9,6 +9,8 @@ let
     mkRaw
     flattenLua
     bindl
+    bindr
+    keys
     exec
     onStart
     monitorRule
@@ -48,8 +50,36 @@ let
         '') internalMonitors}
       fi
     '';
+
+  brightnessctl = lib.getExe' pkgs.brightnessctl "brightnessctl";
+  systemctl = lib.getExe' pkgs.systemd "systemctl";
+  busctl = lib.getExe' pkgs.systemd "busctl";
+
+  # Same lock timeout as home/common/desktop/hypr/hypridle.nix
+  timeUntilLock = 5 * 60;
+  timeUntilSuspend = 30 * 60;
+
+  hibernateIfOnBattery = pkgs.writeShellScript "hibernate-if-on-battery" ''
+    on_battery=$(${busctl} get-property org.freedesktop.UPower \
+      /org/freedesktop/UPower org.freedesktop.UPower OnBattery)
+    [ "$on_battery" = "b true" ] && exec ${systemctl} hibernate
+  '';
 in
 {
+  # Added to the shared idle listeners in home/common/desktop/hypr/hypridle.nix
+  services.hypridle.settings.listener = [
+    # Dim the backlight shortly before locking
+    {
+      timeout = timeUntilLock - 30;
+      on-timeout = "${brightnessctl} s 30%";
+      on-resume = "${brightnessctl} s 100%";
+    }
+    {
+      timeout = timeUntilSuspend;
+      on-timeout = "${hibernateIfOnBattery}";
+    }
+  ];
+
   wayland.windowManager.hyprland.settings = {
     config = {
       input.touchpad = {
@@ -88,6 +118,14 @@ in
       (bindl [
         "switch:off:Lid Switch"
         (exec "${lidSwitch} open")
+      ])
+      (bindr [
+        (keys [ "XF86MonBrightnessUp" ])
+        (exec "${brightnessctl} set 10%+")
+      ])
+      (bindr [
+        (keys [ "XF86MonBrightnessDown" ])
+        (exec "${brightnessctl} set 10%-")
       ])
     ];
   };

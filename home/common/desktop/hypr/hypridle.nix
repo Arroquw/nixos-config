@@ -6,20 +6,11 @@
 let
   timeUntilLock = 5 * 60;
   timeUntilScreenOff = timeUntilLock + 30;
-  timeUntilSuspend = 30 * 60;
 
   hyprctl = "${lib.getExe' pkgs.hyprland "hyprctl"}";
   loginctl = "${lib.getExe' pkgs.systemd "loginctl"}";
-  systemctl = "${lib.getExe' pkgs.systemd "systemctl"}";
-  busctl = "${lib.getExe' pkgs.systemd "busctl"}";
 
   dpms_cmd = action: "${hyprctl} dispatch \"hl.dsp.dpms({action = '${action}'})\"";
-
-  hibernateIfOnBattery = pkgs.writeShellScript "hibernate-if-on-battery" ''
-    on_battery=$(${busctl} get-property org.freedesktop.UPower \
-      /org/freedesktop/UPower org.freedesktop.UPower OnBattery)
-    [ "$on_battery" = "b true" ] && exec ${systemctl} hibernate
-  '';
 in
 {
   services = {
@@ -46,11 +37,6 @@ in
 
         listener = [
           {
-            timeout = timeUntilLock - 30;
-            on-timeout = "${lib.getExe' pkgs.brightnessctl "brightnessctl"} s 30%";
-            on-resume = "${lib.getExe' pkgs.brightnessctl "brightnessctl"} s 100%";
-          }
-          {
             timeout = timeUntilLock;
             on-timeout = "${lib.getExe' pkgs.procps "pgrep"} hyprlock ||  ${loginctl} lock-session"; # lock screen when timeout has passed, don't lock when hyprlock was manually started
           }
@@ -59,11 +45,6 @@ in
             timeout = timeUntilScreenOff;
             on-timeout = dpms_cmd "off";
             on-resume = dpms_cmd "on";
-          }
-
-          {
-            timeout = timeUntilSuspend;
-            on-timeout = "${hibernateIfOnBattery}";
           }
         ];
       };

@@ -1,6 +1,7 @@
 {
   writeShellApplication,
   hyprland,
+  identify-monitors,
   jq,
   libnotify,
   noctalia,
@@ -9,6 +10,7 @@ writeShellApplication {
   name = "hypr-resolution";
   runtimeInputs = [
     hyprland # hyprctl
+    identify-monitors
     jq
     libnotify # notify-send
     noctalia # noctalia dmenu

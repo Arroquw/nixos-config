@@ -134,6 +134,7 @@
         dcpl2530dwlpr
         dcpl2530dwlpr-scan
         easyeda-pro
+        wayland-push-to-talk
       ]);
 
     file = {

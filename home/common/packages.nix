@@ -70,6 +70,5 @@
       hyprshot
       (hyprkeybinds.override { noctalia = config.programs.noctalia.package; })
       changewallpaper
-      wayland-push-to-talk
     ]);
 }

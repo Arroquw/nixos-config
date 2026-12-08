@@ -12,6 +12,7 @@
   ];
 
   programs.virt-manager.enable = true;
+  virtualisation.waydroid.enable = true;
 
   # "input" is needed here for the gaming/emulator controller setup.
   # "pipewire" grants access to the system-wide PipeWire socket below.

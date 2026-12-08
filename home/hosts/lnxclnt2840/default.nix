@@ -6,6 +6,7 @@
 {
   imports = [
     ./hyprland.nix
+    ./noctalia.nix
     ../../common/global.nix
     ../../common/packages.nix
     ../../common/desktop

@@ -540,7 +540,6 @@ in
       let
         wpctl = "${lib.getExe' pkgs.wireplumber "wpctl"}";
         playerctl = "${lib.getExe' pkgs.playerctl "playerctl"}";
-        brightnessctl = "${lib.getExe' pkgs.brightnessctl "brightnessctl"}";
       in
       [
         (bindr [
@@ -586,14 +585,6 @@ in
         (bindr [
           (keys [ "XF86AudioPrev" ])
           (exec "${playerctl} previous -i firefox")
-        ])
-        (bindr [
-          (keys [ "XF86MonBrightnessUp" ])
-          (exec "${brightnessctl} set 10%+")
-        ])
-        (bindr [
-          (keys [ "XF86MonBrightnessDown" ])
-          (exec "${brightnessctl} set 10%-")
         ])
       ]
     );
