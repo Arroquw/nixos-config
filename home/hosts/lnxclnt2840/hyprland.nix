@@ -16,11 +16,7 @@ let
     monitorRule
     ;
 
-  # Laptop panels (eDP-*) are switched off while the lid is closed, as long as
-  # another monitor is connected. Otherwise Hyprland keeps them enabled, which
-  # also stops DPMS from waking the external monitors.
-  # Also run on monitor changes: unplugging the dock with the lid closed would
-  # otherwise leave no monitor at all, which crashes hyprlock and Firefox.
+  # eDP-* are switched off with the lid closed as long as another monitor is connected
   internalMonitors = lib.filter (
     m: m.enabled && m.name != null && lib.hasPrefix "eDP" m.name
   ) config.monitors;
@@ -29,33 +25,54 @@ let
     let
       hyprctl = lib.getExe' pkgs.hyprland "hyprctl";
       jq = lib.getExe pkgs.jq;
+      flock = lib.getExe' pkgs.util-linux "flock";
+      logger = lib.getExe' pkgs.util-linux "logger";
     in
     pkgs.writeShellScript "lid-switch" ''
-      # Usage: lid-switch [open|close]; reads the lid state when omitted.
-      state=''${1:-}
-      if [ -z "$state" ]; then
-        state=open
-        grep -qs closed /proc/acpi/button/lid/*/state && state=close
-      fi
+      # Usage: lid-switch [settle]. Always reads the real lid state.
+      exec 9>"''${XDG_RUNTIME_DIR:-/tmp}/lid-switch.lock"
+      ${flock} 9
 
-      if [ "$state" = close ] &&
-        ${hyprctl} monitors -j |
-          ${jq} -e 'map(select(.name | startswith("eDP") | not)) | length > 0' >/dev/null; then
+      [ "''${1:-}" = settle ] && sleep 2
+
+      want() {
+        if grep -qs closed /proc/acpi/button/lid/*/state &&
+          ${hyprctl} monitors -j |
+            ${jq} -e 'map(select(.name | startswith("eDP") | not)) | length > 0' >/dev/null; then
+          echo off
+        else
+          echo on
+        fi
+      }
+      have() {
+        ${hyprctl} monitors all -j |
+          ${jq} -r --arg n "$1" 'map(select(.name == $n))[0].disabled | if . then "off" else "on" end'
+      }
+
+      # Recheck after applying
+      for _ in 1 2 3 4 5; do
+        target=$(want)
+        changed=
         ${lib.concatMapStrings (m: ''
-          ${hyprctl} eval 'hl.monitor({ disabled = true, output = "${m.name}" })'
+          if [ "$(have ${m.name})" != "$target" ]; then
+            ${logger} -t lid-switch "turning ${m.name} $target"
+            if [ "$target" = off ]; then
+              ${hyprctl} eval 'hl.monitor({ disabled = true, output = "${m.name}" })' >/dev/null
+            else
+              ${hyprctl} eval 'hl.monitor(${flattenLua (monitorRule m)})' >/dev/null
+            fi
+            changed=1
+          fi
         '') internalMonitors}
-      else
-        ${lib.concatMapStrings (m: ''
-          ${hyprctl} eval 'hl.monitor(${flattenLua (monitorRule m)})'
-        '') internalMonitors}
-      fi
+        [ -z "$changed" ] && exit 0
+        sleep 1
+      done
     '';
 
   brightnessctl = lib.getExe' pkgs.brightnessctl "brightnessctl";
   systemctl = lib.getExe' pkgs.systemd "systemctl";
   busctl = lib.getExe' pkgs.systemd "busctl";
 
-  # Same lock timeout as home/common/desktop/hypr/hypridle.nix
   timeUntilLock = 5 * 60;
   timeUntilSuspend = 30 * 60;
 
@@ -68,7 +85,6 @@ in
 {
   # Added to the shared idle listeners in home/common/desktop/hypr/hypridle.nix
   services.hypridle.settings.listener = [
-    # Dim the backlight shortly before locking
     {
       timeout = timeUntilLock - 30;
       on-timeout = "${brightnessctl} s 30%";
@@ -94,7 +110,6 @@ in
     };
 
     on = [
-      # The lid switch only fires on change, so handle starting with it closed.
       (onStart [ "${lidSwitch}" ])
     ]
     ++
@@ -102,7 +117,7 @@ in
         (event: {
           _args = [
             event
-            (mkRaw ''function() hl.exec_cmd("${lidSwitch}") end'')
+            (mkRaw ''function() hl.exec_cmd("${lidSwitch} settle") end'')
           ];
         })
         [
@@ -113,11 +128,11 @@ in
     bind = [
       (bindl [
         "switch:on:Lid Switch"
-        (exec "${lidSwitch} close")
+        (exec "${lidSwitch}")
       ])
       (bindl [
         "switch:off:Lid Switch"
-        (exec "${lidSwitch} open")
+        (exec "${lidSwitch}")
       ])
       (bindel [
         (keys [ "XF86MonBrightnessUp" ])
